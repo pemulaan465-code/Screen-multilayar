@@ -1,0 +1,8 @@
+<resources>
+    <style name="Theme.Split4" parent="android:Theme.DeviceDefault.NoActionBar">
+        <item name="android:windowBackground">@color/bg</item>
+        <item name="android:statusBarColor">@color/bg</item>
+        <item name="android:navigationBarColor">@color/bg</item>
+    </style>
+    <style name="Theme.Trampoline" parent="android:Theme.Translucent.NoTitleBar" />
+</resources>
