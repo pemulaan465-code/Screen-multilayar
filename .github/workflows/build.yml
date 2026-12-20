@@ -1,0 +1,84 @@
+name: Build APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Susun ulang struktur proyek
+        run: |
+          set -e
+          J=app/src/main/java/com/example/split4
+          mkdir -p $J app/src/main/res/values app/src/main/res/drawable app/src/main/res/mipmap-anydpi-v26
+          for f in LaunchActivity.kt MainActivity.kt Model.kt; do
+            if [ -f "$f" ]; then mv -f "$f" $J/; fi
+          done
+          if [ -f AndroidManifest.xml ]; then mv -f AndroidManifest.xml app/src/main/; fi
+          for f in colors.xml strings.xml themes.xml; do
+            if [ -f "$f" ]; then mv -f "$f" app/src/main/res/values/; fi
+          done
+          if [ -f ic_fg.xml ]; then mv -f ic_fg.xml app/src/main/res/drawable/; fi
+          if [ -f ic_launcher.xml ]; then mv -f ic_launcher.xml app/src/main/res/mipmap-anydpi-v26/; fi
+
+          cat > build.gradle.kts <<'EOF'
+          plugins {
+              id("com.android.application") version "8.5.2" apply false
+              id("org.jetbrains.kotlin.android") version "1.9.24" apply false
+          }
+          EOF
+
+          cat > app/build.gradle.kts <<'EOF'
+          plugins {
+              id("com.android.application")
+              id("org.jetbrains.kotlin.android")
+          }
+          android {
+              namespace = "com.example.split4"
+              compileSdk = 34
+              defaultConfig {
+                  applicationId = "com.example.split4"
+                  minSdk = 26
+                  targetSdk = 34
+                  versionCode = 1
+                  versionName = "1.0"
+              }
+              compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
+              kotlinOptions { jvmTarget = "17" }
+              buildFeatures { compose = true }
+              composeOptions { kotlinCompilerExtensionVersion = "1.5.14" }
+          }
+          dependencies {
+              implementation(platform("androidx.compose:compose-bom:2024.06.00"))
+              implementation("androidx.compose.ui:ui")
+              implementation("androidx.compose.foundation:foundation")
+              implementation("androidx.compose.material3:material3")
+              implementation("androidx.activity:activity-compose:1.9.0")
+              implementation("androidx.core:core-ktx:1.13.1")
+          }
+          EOF
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Build debug APK
+        run: gradle assembleDebug --no-daemon
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Split4-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
